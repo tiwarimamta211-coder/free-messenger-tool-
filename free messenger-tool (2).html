@@ -1,0 +1,1673 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CloudChat - Messenger Tool</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #3366ff;
+            --primary-dark: #0052cc;
+            --secondary: #00d084;
+            --accent: #ff6b6b;
+            --dark: #1a1a2e;
+            --darker: #0f0f1e;
+            --light: #f5f7fa;
+            --light-gray: #e8eef5;
+            --text-primary: #1a1a2e;
+            --text-secondary: #6b7280;
+            --border: #d1d5db;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --error: #ef4444;
+            --shadow: 0 4px 12px rgba(51, 102, 255, 0.08);
+            --shadow-lg: 0 12px 24px rgba(51, 102, 255, 0.12);
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #f5f7fa 0%, #e8eef5 100%);
+            color: var(--text-primary);
+            overflow: hidden;
+            height: 100vh;
+        }
+
+        .container {
+            display: flex;
+            height: 100vh;
+            gap: 0;
+        }
+
+        /* ===== LOGIN PAGE ===== */
+        .auth-container {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            width: 100%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            position: fixed;
+            top: 0;
+            left: 0;
+            z-index: 1000;
+            opacity: 1;
+            transition: opacity 0.3s ease;
+        }
+
+        .auth-container.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .auth-box {
+            background: white;
+            padding: 2.5rem;
+            border-radius: 16px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            width: 100%;
+            max-width: 420px;
+            animation: slideUp 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .auth-header {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+        .auth-logo {
+            font-size: 2.5rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 0.5rem;
+        }
+
+        .auth-title {
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 0.5rem;
+        }
+
+        .auth-subtitle {
+            color: var(--text-secondary);
+            font-size: 0.95rem;
+        }
+
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+
+        .form-label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            color: var(--text-primary);
+            font-size: 0.95rem;
+        }
+
+        .form-input {
+            width: 100%;
+            padding: 0.75rem 1rem;
+            border: 2px solid var(--light-gray);
+            border-radius: 8px;
+            font-size: 1rem;
+            transition: all 0.2s ease;
+            font-family: inherit;
+        }
+
+        .form-input:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(51, 102, 255, 0.1);
+        }
+
+        .form-input::placeholder {
+            color: var(--text-secondary);
+        }
+
+        .login-btn {
+            width: 100%;
+            padding: 0.85rem;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-top: 1rem;
+        }
+
+        .login-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 24px rgba(102, 126, 234, 0.4);
+        }
+
+        .login-btn:active {
+            transform: translateY(0);
+        }
+
+        .auth-toggle {
+            text-align: center;
+            margin-top: 1.5rem;
+            color: var(--text-secondary);
+            font-size: 0.95rem;
+        }
+
+        .auth-toggle a {
+            color: var(--primary);
+            cursor: pointer;
+            font-weight: 600;
+            text-decoration: none;
+            transition: color 0.2s ease;
+        }
+
+        .auth-toggle a:hover {
+            color: var(--primary-dark);
+        }
+
+        .error-message {
+            color: var(--error);
+            font-size: 0.85rem;
+            margin-top: 0.5rem;
+            display: none;
+        }
+
+        .error-message.show {
+            display: block;
+        }
+
+        /* ===== MAIN APP ===== */
+        .main-app {
+            display: flex;
+            width: 100%;
+            height: 100%;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+        }
+
+        .main-app.visible {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            width: 280px;
+            background: white;
+            border-right: 1px solid var(--light-gray);
+            display: flex;
+            flex-direction: column;
+            box-shadow: var(--shadow);
+        }
+
+        .sidebar-header {
+            padding: 1.5rem;
+            border-bottom: 1px solid var(--light-gray);
+        }
+
+        .user-profile {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        .user-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: 700;
+            font-size: 1.1rem;
+        }
+
+        .user-info {
+            flex: 1;
+        }
+
+        .user-name {
+            font-weight: 600;
+            font-size: 0.95rem;
+            color: var(--text-primary);
+        }
+
+        .user-status {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+        }
+
+        .sidebar-search {
+            padding: 1rem 1.5rem;
+            border-bottom: 1px solid var(--light-gray);
+        }
+
+        .search-box {
+            width: 100%;
+            padding: 0.6rem 1rem;
+            border: 2px solid var(--light-gray);
+            border-radius: 8px;
+            font-size: 0.9rem;
+            transition: all 0.2s ease;
+        }
+
+        .search-box:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(51, 102, 255, 0.1);
+        }
+
+        .sidebar-nav {
+            padding: 1rem 0;
+            border-bottom: 1px solid var(--light-gray);
+        }
+
+        .nav-item {
+            padding: 0.75rem 1.5rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            color: var(--text-secondary);
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .nav-item:hover {
+            background: var(--light);
+            color: var(--primary);
+        }
+
+        .nav-item.active {
+            background: rgba(51, 102, 255, 0.08);
+            color: var(--primary);
+            border-left: 4px solid var(--primary);
+            padding-left: calc(1.5rem - 4px);
+        }
+
+        .nav-icon {
+            font-size: 1.2rem;
+            width: 20px;
+            text-align: center;
+        }
+
+        .conversations {
+            flex: 1;
+            overflow-y: auto;
+            padding: 1rem 0;
+        }
+
+        .conversation-item {
+            padding: 0.85rem 1.5rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            border-left: 4px solid transparent;
+            margin: 0.25rem 0;
+        }
+
+        .conversation-item:hover {
+            background: var(--light);
+        }
+
+        .conversation-item.active {
+            background: rgba(51, 102, 255, 0.08);
+            border-left-color: var(--primary);
+            color: var(--primary);
+        }
+
+        .conv-name {
+            font-weight: 600;
+            font-size: 0.95rem;
+            color: var(--text-primary);
+            margin-bottom: 0.25rem;
+        }
+
+        .conv-preview {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .sidebar-footer {
+            padding: 1rem 1.5rem;
+            border-top: 1px solid var(--light-gray);
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .icon-btn {
+            width: 36px;
+            height: 36px;
+            border: none;
+            background: var(--light);
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-size: 1rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--text-secondary);
+        }
+
+        .icon-btn:hover {
+            background: var(--light-gray);
+            color: var(--primary);
+        }
+
+        /* Content Area */
+        .content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background: white;
+        }
+
+        .header {
+            padding: 1.5rem;
+            border-bottom: 1px solid var(--light-gray);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: var(--shadow);
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .header-title {
+            font-size: 1.3rem;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .header-subtitle {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            margin-top: 0.25rem;
+        }
+
+        .header-actions {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        /* Messages Area */
+        .messages-container {
+            flex: 1;
+            overflow-y: auto;
+            padding: 2rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            background: linear-gradient(180deg, #f5f7fa 0%, #ffffff 100%);
+        }
+
+        .message {
+            display: flex;
+            animation: fadeIn 0.3s ease;
+            max-width: 70%;
+        }
+
+        .message.own {
+            justify-content: flex-end;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .message-bubble {
+            padding: 0.8rem 1.2rem;
+            border-radius: 12px;
+            word-wrap: break-word;
+            max-width: 100%;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.08);
+        }
+
+        .message:not(.own) .message-bubble {
+            background: var(--light);
+            color: var(--text-primary);
+            border-radius: 12px 12px 12px 4px;
+        }
+
+        .message.own .message-bubble {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 12px 12px 4px 12px;
+        }
+
+        .message-time {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            margin-top: 0.3rem;
+            padding: 0 0.5rem;
+        }
+
+        .message.own .message-time {
+            color: rgba(255, 255, 255, 0.7);
+            text-align: right;
+        }
+
+        /* Input Area */
+        .input-area {
+            padding: 1.5rem;
+            border-top: 1px solid var(--light-gray);
+            background: white;
+            display: flex;
+            gap: 1rem;
+            align-items: flex-end;
+        }
+
+        .input-wrapper {
+            flex: 1;
+            display: flex;
+            gap: 0.5rem;
+            align-items: flex-end;
+        }
+
+        .message-input {
+            flex: 1;
+            padding: 0.75rem 1rem;
+            border: 2px solid var(--light-gray);
+            border-radius: 8px;
+            font-size: 0.95rem;
+            font-family: inherit;
+            resize: none;
+            max-height: 100px;
+            transition: all 0.2s ease;
+        }
+
+        .message-input:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(51, 102, 255, 0.1);
+        }
+
+        .send-btn {
+            padding: 0.75rem 1.25rem;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.2s ease;
+        }
+
+        .send-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 12px rgba(102, 126, 234, 0.4);
+        }
+
+        /* Modal Styles */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 500;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: 16px;
+            padding: 2rem;
+            max-width: 600px;
+            width: 90%;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: var(--shadow-lg);
+            animation: slideUp 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+        }
+
+        .modal-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .close-btn {
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            cursor: pointer;
+            color: var(--text-secondary);
+            transition: color 0.2s ease;
+        }
+
+        .close-btn:hover {
+            color: var(--text-primary);
+        }
+
+        /* Tabs */
+        .tabs {
+            display: flex;
+            gap: 2rem;
+            border-bottom: 2px solid var(--light-gray);
+            margin-bottom: 1.5rem;
+        }
+
+        .tab-btn {
+            padding: 0.75rem 0;
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-weight: 600;
+            color: var(--text-secondary);
+            transition: all 0.2s ease;
+            border-bottom: 2px solid transparent;
+            margin-bottom: -2px;
+        }
+
+        .tab-btn.active {
+            color: var(--primary);
+            border-bottom-color: var(--primary);
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        /* Analytics Dashboard */
+        .analytics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 1.5rem;
+            border-radius: 12px;
+            box-shadow: var(--shadow);
+        }
+
+        .stat-label {
+            font-size: 0.9rem;
+            opacity: 0.9;
+            margin-bottom: 0.5rem;
+        }
+
+        .stat-value {
+            font-size: 2rem;
+            font-weight: 700;
+        }
+
+        .stat-change {
+            font-size: 0.85rem;
+            margin-top: 0.5rem;
+            opacity: 0.8;
+        }
+
+        .stat-card.secondary {
+            background: linear-gradient(135deg, #00d084 0%, #00a870 100%);
+        }
+
+        .stat-card.accent {
+            background: linear-gradient(135deg, #ff6b6b 0%, #ee5a52 100%);
+        }
+
+        /* Chart Container */
+        .chart-container {
+            background: var(--light);
+            padding: 1.5rem;
+            border-radius: 12px;
+            margin-bottom: 1.5rem;
+        }
+
+        .chart-title {
+            font-weight: 600;
+            margin-bottom: 1rem;
+            color: var(--text-primary);
+        }
+
+        .chart-bar {
+            display: flex;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+
+        .chart-label {
+            width: 100px;
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+        }
+
+        .chart-fill {
+            flex: 1;
+            height: 30px;
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            border-radius: 6px;
+            margin: 0 1rem;
+            position: relative;
+        }
+
+        .chart-value {
+            width: 60px;
+            text-align: right;
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        /* Sharing Modal */
+        .share-options {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .share-btn {
+            padding: 1rem;
+            border: 2px solid var(--light-gray);
+            background: var(--light);
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-weight: 600;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .share-btn:hover {
+            border-color: var(--primary);
+            background: rgba(51, 102, 255, 0.05);
+            color: var(--primary);
+        }
+
+        .share-icon {
+            font-size: 1.5rem;
+        }
+
+        /* Export Options */
+        .export-list {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .export-item {
+            padding: 1rem;
+            border: 2px solid var(--light-gray);
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .export-item:hover {
+            border-color: var(--primary);
+            background: rgba(51, 102, 255, 0.05);
+        }
+
+        .export-info {
+            display: flex;
+            flex-direction: column;
+            gap: 0.25rem;
+        }
+
+        .export-name {
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .export-desc {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+        }
+
+        /* Primary Button */
+        .btn {
+            padding: 0.75rem 1.5rem;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.2s ease;
+            font-size: 0.95rem;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 12px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-secondary {
+            background: var(--light);
+            color: var(--text-primary);
+            border: 2px solid var(--light-gray);
+        }
+
+        .btn-secondary:hover {
+            border-color: var(--primary);
+            background: rgba(51, 102, 255, 0.05);
+            color: var(--primary);
+            transform: none;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .container {
+                flex-direction: column;
+            }
+
+            .sidebar {
+                width: 100%;
+                max-height: 35vh;
+                border-right: none;
+                border-bottom: 1px solid var(--light-gray);
+            }
+
+            .content {
+                min-height: 65vh;
+            }
+
+            .message {
+                max-width: 85%;
+            }
+
+            .analytics-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .share-options {
+                grid-template-columns: 1fr;
+            }
+
+            .modal-content {
+                width: 95%;
+                padding: 1.5rem;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .auth-box {
+                padding: 1.5rem;
+            }
+
+            .header {
+                padding: 1rem;
+            }
+
+            .messages-container {
+                padding: 1rem;
+            }
+
+            .input-area {
+                padding: 1rem;
+            }
+
+            .message {
+                max-width: 95%;
+            }
+
+            .header-actions {
+                flex-wrap: wrap;
+                width: 100%;
+            }
+        }
+
+        /* Scrollbar Styling */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--light-gray);
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--border);
+        }
+
+        /* Toast Notification */
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: var(--text-primary);
+            color: white;
+            padding: 1rem 1.5rem;
+            border-radius: 8px;
+            box-shadow: var(--shadow-lg);
+            animation: slideUp 0.3s ease;
+            z-index: 999;
+        }
+
+        .toast.success {
+            background: var(--success);
+        }
+
+        .toast.error {
+            background: var(--error);
+        }
+    </style>
+</head>
+<body>
+    <!-- Authentication Container -->
+    <div class="auth-container" id="authContainer">
+        <div class="auth-box">
+            <div class="auth-header">
+                <div class="auth-logo">☁️ CloudChat</div>
+                <div class="auth-title" id="authTitle">Welcome Back</div>
+                <div class="auth-subtitle" id="authSubtitle">Sign in to your account</div>
+            </div>
+
+            <div id="loginForm">
+                <form onsubmit="handleLogin(event)">
+                    <div class="form-group">
+                        <label class="form-label">Email Address</label>
+                        <input type="email" class="form-input" id="loginEmail" placeholder="you@example.com" required>
+                        <div class="error-message" id="loginEmailError"></div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Password</label>
+                        <input type="password" class="form-input" id="loginPassword" placeholder="••••••••" required>
+                        <div class="error-message" id="loginPasswordError"></div>
+                    </div>
+                    <button type="submit" class="login-btn">Sign In</button>
+                </form>
+            </div>
+
+            <div id="signupForm" style="display: none;">
+                <form onsubmit="handleSignup(event)">
+                    <div class="form-group">
+                        <label class="form-label">Full Name</label>
+                        <input type="text" class="form-input" id="signupName" placeholder="John Doe" required>
+                        <div class="error-message" id="signupNameError"></div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Email Address</label>
+                        <input type="email" class="form-input" id="signupEmail" placeholder="you@example.com" required>
+                        <div class="error-message" id="signupEmailError"></div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Password</label>
+                        <input type="password" class="form-input" id="signupPassword" placeholder="••••••••" required>
+                        <div class="error-message" id="signupPasswordError"></div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Confirm Password</label>
+                        <input type="password" class="form-input" id="signupConfirm" placeholder="••••••••" required>
+                        <div class="error-message" id="signupConfirmError"></div>
+                    </div>
+                    <button type="submit" class="login-btn">Create Account</button>
+                </form>
+            </div>
+
+            <div class="auth-toggle">
+                <span id="toggleText">Don't have an account? <a onclick="toggleAuthForm()">Sign up</a></span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Application -->
+    <div class="main-app" id="mainApp">
+        <!-- Sidebar -->
+        <div class="sidebar">
+            <div class="sidebar-header">
+                <div class="user-profile">
+                    <div class="user-avatar" id="userAvatar">JD</div>
+                    <div class="user-info">
+                        <div class="user-name" id="userName">John Doe</div>
+                        <div class="user-status">🟢 Active</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="sidebar-search">
+                <input type="text" class="search-box" id="searchConversations" placeholder="Search conversations...">
+            </div>
+
+            <div class="sidebar-nav">
+                <div class="nav-item active" onclick="switchView('messages')">
+                    <span class="nav-icon">💬</span>
+                    <span>Messages</span>
+                </div>
+                <div class="nav-item" onclick="switchView('analytics')">
+                    <span class="nav-icon">📊</span>
+                    <span>Analytics</span>
+                </div>
+                <div class="nav-item" onclick="switchView('settings')">
+                    <span class="nav-icon">⚙️</span>
+                    <span>Settings</span>
+                </div>
+            </div>
+
+            <div class="conversations" id="conversationsList">
+                <!-- Conversations will be populated here -->
+            </div>
+
+            <div class="sidebar-footer">
+                <button class="icon-btn" onclick="openModal('shareModal')" title="Share">📤</button>
+                <button class="icon-btn" onclick="openModal('exportModal')" title="Export">📥</button>
+                <button class="icon-btn" onclick="logout()" title="Logout">🚪</button>
+            </div>
+        </div>
+
+        <!-- Main Content -->
+        <div class="content">
+            <!-- Messages View -->
+            <div id="messagesView">
+                <div class="header">
+                    <div class="header-left">
+                        <div>
+                            <div class="header-title" id="conversationTitle">Select a conversation</div>
+                            <div class="header-subtitle" id="conversationSubtitle">No conversation selected</div>
+                        </div>
+                    </div>
+                    <div class="header-actions">
+                        <button class="icon-btn" onclick="openModal('shareModal')" title="Share">📤</button>
+                        <button class="icon-btn" onclick="openModal('exportModal')" title="Export">📥</button>
+                    </div>
+                </div>
+
+                <div class="messages-container" id="messagesContainer">
+                    <div style="text-align: center; color: var(--text-secondary); margin-top: 2rem;">
+                        <div style="font-size: 3rem; margin-bottom: 1rem;">💬</div>
+                        <div>Select a conversation to start messaging</div>
+                    </div>
+                </div>
+
+                <div class="input-area">
+                    <div class="input-wrapper">
+                        <textarea class="message-input" id="messageInput" placeholder="Type your message..." rows="1"></textarea>
+                        <button class="send-btn" onclick="sendMessage()">Send</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Analytics View -->
+            <div id="analyticsView" style="display: none; padding: 2rem; overflow-y: auto;">
+                <h2 style="margin-bottom: 2rem; font-size: 1.5rem; font-weight: 700;">Analytics Dashboard</h2>
+
+                <div class="analytics-grid">
+                    <div class="stat-card">
+                        <div class="stat-label">Total Messages</div>
+                        <div class="stat-value" id="totalMessages">0</div>
+                        <div class="stat-change">↑ 12% from last week</div>
+                    </div>
+                    <div class="stat-card secondary">
+                        <div class="stat-label">Active Conversations</div>
+                        <div class="stat-value" id="activeConversations">0</div>
+                        <div class="stat-change">2 new this week</div>
+                    </div>
+                    <div class="stat-card accent">
+                        <div class="stat-label">Average Response Time</div>
+                        <div class="stat-value" id="avgResponseTime">2m</div>
+                        <div class="stat-change">↓ 30% improvement</div>
+                    </div>
+                </div>
+
+                <div class="chart-container">
+                    <div class="chart-title">Messages by Day (Last 7 Days)</div>
+                    <div id="messagesByDay"></div>
+                </div>
+
+                <div class="chart-container">
+                    <div class="chart-title">Conversation Activity</div>
+                    <div id="conversationActivity"></div>
+                </div>
+            </div>
+
+            <!-- Settings View -->
+            <div id="settingsView" style="display: none; padding: 2rem; overflow-y: auto;">
+                <h2 style="margin-bottom: 2rem; font-size: 1.5rem; font-weight: 700;">Settings</h2>
+
+                <div style="background: var(--light); padding: 1.5rem; border-radius: 12px; margin-bottom: 1.5rem;">
+                    <h3 style="margin-bottom: 1rem; font-weight: 600;">Account Information</h3>
+                    <div style="display: grid; gap: 1rem;">
+                        <div>
+                            <label style="display: block; margin-bottom: 0.5rem; color: var(--text-secondary); font-size: 0.9rem;">Full Name</label>
+                            <input type="text" class="form-input" id="settingsName" value="John Doe">
+                        </div>
+                        <div>
+                            <label style="display: block; margin-bottom: 0.5rem; color: var(--text-secondary); font-size: 0.9rem;">Email Address</label>
+                            <input type="email" class="form-input" id="settingsEmail" value="john@example.com" disabled>
+                        </div>
+                    </div>
+                </div>
+
+                <div style="background: var(--light); padding: 1.5rem; border-radius: 12px; margin-bottom: 1.5rem;">
+                    <h3 style="margin-bottom: 1rem; font-weight: 600;">Preferences</h3>
+                    <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 1rem;">
+                        <div>
+                            <div style="font-weight: 600;">Dark Mode</div>
+                            <div style="font-size: 0.85rem; color: var(--text-secondary);">Enable dark theme</div>
+                        </div>
+                        <input type="checkbox" id="darkModeToggle" style="width: 20px; height: 20px; cursor: pointer;">
+                    </div>
+                    <div style="display: flex; align-items: center; justify-content: space-between;">
+                        <div>
+                            <div style="font-weight: 600;">Notifications</div>
+                            <div style="font-size: 0.85rem; color: var(--text-secondary);">Receive message alerts</div>
+                        </div>
+                        <input type="checkbox" id="notificationsToggle" checked style="width: 20px; height: 20px; cursor: pointer;">
+                    </div>
+                </div>
+
+                <button class="btn" onclick="saveSettings()" style="width: 100%; margin-bottom: 1rem;">Save Settings</button>
+                <button class="btn btn-secondary" onclick="logout()" style="width: 100%;">Logout</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Share Modal -->
+    <div class="modal" id="shareModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title">Share Conversation</h2>
+                <button class="close-btn" onclick="closeModal('shareModal')">×</button>
+            </div>
+
+            <div class="share-options">
+                <button class="share-btn" onclick="shareVia('email')">
+                    <span class="share-icon">✉️</span>
+                    <span>Email</span>
+                </button>
+                <button class="share-btn" onclick="shareVia('link')">
+                    <span class="share-icon">🔗</span>
+                    <span>Copy Link</span>
+                </button>
+                <button class="share-btn" onclick="shareVia('twitter')">
+                    <span class="share-icon">𝕏</span>
+                    <span>Twitter</span>
+                </button>
+                <button class="share-btn" onclick="shareVia('whatsapp')">
+                    <span class="share-icon">💬</span>
+                    <span>WhatsApp</span>
+                </button>
+            </div>
+
+            <div style="background: var(--light); padding: 1rem; border-radius: 8px; margin-bottom: 1rem;">
+                <input type="text" class="form-input" id="shareLink" value="https://cloudchat.app/conv/abc123" readonly>
+            </div>
+
+            <button class="btn" style="width: 100%; margin-bottom: 1rem;" onclick="copyToClipboard()">Copy Link</button>
+            <button class="btn btn-secondary" style="width: 100%;" onclick="closeModal('shareModal')">Close</button>
+        </div>
+    </div>
+
+    <!-- Export Modal -->
+    <div class="modal" id="exportModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title">Export Conversation</h2>
+                <button class="close-btn" onclick="closeModal('exportModal')">×</button>
+            </div>
+
+            <div class="export-list">
+                <div class="export-item" onclick="exportAs('pdf')">
+                    <div class="export-info">
+                        <div class="export-name">📄 PDF Document</div>
+                        <div class="export-desc">Save as a formatted PDF file</div>
+                    </div>
+                    <span>→</span>
+                </div>
+                <div class="export-item" onclick="exportAs('csv')">
+                    <div class="export-info">
+                        <div class="export-name">📊 CSV Spreadsheet</div>
+                        <div class="export-desc">Export as spreadsheet data</div>
+                    </div>
+                    <span>→</span>
+                </div>
+                <div class="export-item" onclick="exportAs('json')">
+                    <div class="export-info">
+                        <div class="export-name">{}  JSON Data</div>
+                        <div class="export-desc">Export as JSON format</div>
+                    </div>
+                    <span>→</span>
+                </div>
+                <div class="export-item" onclick="exportAs('txt')">
+                    <div class="export-info">
+                        <div class="export-name">📝 Text File</div>
+                        <div class="export-desc">Save as plain text</div>
+                    </div>
+                    <span>→</span>
+                </div>
+            </div>
+
+            <button class="btn btn-secondary" style="width: 100%; margin-top: 1.5rem;" onclick="closeModal('exportModal')">Close</button>
+        </div>
+    </div>
+
+    <script>
+        // ===== State Management =====
+        const state = {
+            isLoggedIn: false,
+            currentUser: null,
+            currentConversation: null,
+            conversations: [
+                {
+                    id: 1,
+                    name: 'John Smith',
+                    avatar: 'JS',
+                    messages: [
+                        { id: 1, sender: 'other', text: 'Hey! How are you?', time: '10:30 AM' },
+                        { id: 2, sender: 'self', text: 'I\'m doing great! Just finished the project.', time: '10:32 AM' },
+                        { id: 3, sender: 'other', text: 'That\'s awesome! Congrats 🎉', time: '10:33 AM' },
+                        { id: 4, sender: 'self', text: 'Thanks! Let\'s catch up tomorrow?', time: '10:35 AM' },
+                    ]
+                },
+                {
+                    id: 2,
+                    name: 'Team Updates',
+                    avatar: 'TU',
+                    messages: [
+                        { id: 1, sender: 'other', text: 'Team meeting at 3 PM', time: '9:00 AM' },
+                        { id: 2, sender: 'self', text: 'Noted! See you there.', time: '9:15 AM' },
+                    ]
+                },
+                {
+                    id: 3,
+                    name: 'Sarah Johnson',
+                    avatar: 'SJ',
+                    messages: [
+                        { id: 1, sender: 'other', text: 'Did you see the new feature?', time: '2:45 PM' },
+                        { id: 2, sender: 'self', text: 'Yes! Really impressed with it.', time: '2:50 PM' },
+                    ]
+                }
+            ]
+        };
+
+        // ===== Authentication =====
+        function handleLogin(event) {
+            event.preventDefault();
+            const email = document.getElementById('loginEmail').value;
+            const password = document.getElementById('loginPassword').value;
+
+            if (email && password) {
+                state.isLoggedIn = true;
+                state.currentUser = {
+                    name: 'John Doe',
+                    email: email,
+                    avatar: 'JD'
+                };
+                initializeApp();
+                showAuthContainer(false);
+            }
+        }
+
+        function handleSignup(event) {
+            event.preventDefault();
+            const name = document.getElementById('signupName').value;
+            const email = document.getElementById('signupEmail').value;
+            const password = document.getElementById('signupPassword').value;
+            const confirm = document.getElementById('signupConfirm').value;
+
+            if (password !== confirm) {
+                document.getElementById('signupConfirmError').textContent = 'Passwords do not match';
+                document.getElementById('signupConfirmError').classList.add('show');
+                return;
+            }
+
+            state.isLoggedIn = true;
+            state.currentUser = {
+                name: name,
+                email: email,
+                avatar: name.split(' ').map(n => n[0]).join('')
+            };
+            initializeApp();
+            showAuthContainer(false);
+        }
+
+        function toggleAuthForm() {
+            const loginForm = document.getElementById('loginForm');
+            const signupForm = document.getElementById('signupForm');
+            const authTitle = document.getElementById('authTitle');
+            const authSubtitle = document.getElementById('authSubtitle');
+            const toggleText = document.getElementById('toggleText');
+
+            if (loginForm.style.display !== 'none') {
+                loginForm.style.display = 'none';
+                signupForm.style.display = 'block';
+                authTitle.textContent = 'Create Account';
+                authSubtitle.textContent = 'Join CloudChat today';
+                toggleText.innerHTML = 'Already have an account? <a onclick="toggleAuthForm()">Sign in</a>';
+            } else {
+                loginForm.style.display = 'block';
+                signupForm.style.display = 'none';
+                authTitle.textContent = 'Welcome Back';
+                authSubtitle.textContent = 'Sign in to your account';
+                toggleText.innerHTML = 'Don\'t have an account? <a onclick="toggleAuthForm()">Sign up</a>';
+            }
+        }
+
+        function showAuthContainer(show) {
+            const authContainer = document.getElementById('authContainer');
+            const mainApp = document.getElementById('mainApp');
+
+            if (show) {
+                authContainer.classList.remove('hidden');
+                mainApp.classList.remove('visible');
+            } else {
+                authContainer.classList.add('hidden');
+                mainApp.classList.add('visible');
+            }
+        }
+
+        function logout() {
+            state.isLoggedIn = false;
+            state.currentUser = null;
+            state.currentConversation = null;
+            document.getElementById('loginEmail').value = '';
+            document.getElementById('loginPassword').value = '';
+            toggleAuthForm();
+            showAuthContainer(true);
+            showToast('Logged out successfully', 'success');
+        }
+
+        // ===== App Initialization =====
+        function initializeApp() {
+            updateUserProfile();
+            renderConversations();
+            setupEventListeners();
+            updateAnalytics();
+        }
+
+        function updateUserProfile() {
+            document.getElementById('userName').textContent = state.currentUser.name;
+            document.getElementById('userAvatar').textContent = state.currentUser.avatar;
+            document.getElementById('settingsName').value = state.currentUser.name;
+            document.getElementById('settingsEmail').value = state.currentUser.email;
+        }
+
+        // ===== Conversations =====
+        function renderConversations() {
+            const conversationsList = document.getElementById('conversationsList');
+            conversationsList.innerHTML = '';
+
+            state.conversations.forEach(conv => {
+                const div = document.createElement('div');
+                div.className = 'conversation-item';
+                if (state.currentConversation?.id === conv.id) {
+                    div.classList.add('active');
+                }
+                const lastMessage = conv.messages[conv.messages.length - 1];
+                div.innerHTML = `
+                    <div class="conv-name">${conv.name}</div>
+                    <div class="conv-preview">${lastMessage.text}</div>
+                `;
+                div.onclick = () => selectConversation(conv);
+                conversationsList.appendChild(div);
+            });
+        }
+
+        function selectConversation(conversation) {
+            state.currentConversation = conversation;
+            renderConversations();
+            renderMessages();
+            document.getElementById('conversationTitle').textContent = conversation.name;
+            document.getElementById('conversationSubtitle').textContent = `${conversation.messages.length} messages`;
+            document.getElementById('messageInput').focus();
+        }
+
+        // ===== Messages =====
+        function renderMessages() {
+            const messagesContainer = document.getElementById('messagesContainer');
+            messagesContainer.innerHTML = '';
+
+            if (!state.currentConversation) return;
+
+            state.currentConversation.messages.forEach(msg => {
+                const div = document.createElement('div');
+                div.className = `message ${msg.sender === 'self' ? 'own' : ''}`;
+                div.innerHTML = `
+                    <div>
+                        <div class="message-bubble">${msg.text}</div>
+                        <div class="message-time">${msg.time}</div>
+                    </div>
+                `;
+                messagesContainer.appendChild(div);
+            });
+
+            messagesContainer.scrollTop = messagesContainer.scrollHeight;
+        }
+
+        function sendMessage() {
+            const input = document.getElementById('messageInput');
+            const text = input.value.trim();
+
+            if (!text || !state.currentConversation) return;
+
+            const now = new Date();
+            const time = now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+
+            state.currentConversation.messages.push({
+                id: state.currentConversation.messages.length + 1,
+                sender: 'self',
+                text: text,
+                time: time
+            });
+
+            input.value = '';
+            input.style.height = 'auto';
+            renderMessages();
+            renderConversations();
+            updateAnalytics();
+
+            // Simulate response
+            setTimeout(() => {
+                state.currentConversation.messages.push({
+                    id: state.currentConversation.messages.length + 1,
+                    sender: 'other',
+                    text: 'Thanks for your message! 👋',
+                    time: new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })
+                });
+                renderMessages();
+                renderConversations();
+            }, 2000);
+        }
+
+        // ===== View Switching =====
+        function switchView(view) {
+            document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
+            event.target.closest('.nav-item').classList.add('active');
+
+            document.getElementById('messagesView').style.display = 'none';
+            document.getElementById('analyticsView').style.display = 'none';
+            document.getElementById('settingsView').style.display = 'none';
+
+            if (view === 'messages') {
+                document.getElementById('messagesView').style.display = 'flex';
+            } else if (view === 'analytics') {
+                document.getElementById('analyticsView').style.display = 'block';
+            } else if (view === 'settings') {
+                document.getElementById('settingsView').style.display = 'block';
+            }
+        }
+
+        // ===== Analytics =====
+        function updateAnalytics() {
+            const totalMessages = state.conversations.reduce((sum, conv) => sum + conv.messages.length, 0);
+            const activeConversations = state.conversations.length;
+
+            document.getElementById('totalMessages').textContent = totalMessages;
+            document.getElementById('activeConversations').textContent = activeConversations;
+
+            renderMessagesByDay();
+            renderConversationActivity();
+        }
+
+        function renderMessagesByDay() {
+            const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+            const data = [15, 22, 18, 25, 30, 28, 35];
+            const maxValue = Math.max(...data);
+
+            const container = document.getElementById('messagesByDay');
+            container.innerHTML = data.map((value, idx) => {
+                const percentage = (value / maxValue) * 100;
+                return `
+                    <div class="chart-bar">
+                        <div class="chart-label">${days[idx]}</div>
+                        <div class="chart-fill" style="width: ${percentage}%;"></div>
+                        <div class="chart-value">${value}</div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderConversationActivity() {
+            const container = document.getElementById('conversationActivity');
+            container.innerHTML = state.conversations.map((conv, idx) => {
+                const msgCount = conv.messages.length;
+                const maxCount = Math.max(...state.conversations.map(c => c.messages.length));
+                const percentage = (msgCount / maxCount) * 100;
+                return `
+                    <div class="chart-bar">
+                        <div class="chart-label">${conv.name}</div>
+                        <div class="chart-fill" style="width: ${percentage}%;"></div>
+                        <div class="chart-value">${msgCount}</div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // ===== Modals =====
+        function openModal(modalId) {
+            document.getElementById(modalId).classList.add('active');
+        }
+
+        function closeModal(modalId) {
+            document.getElementById(modalId).classList.remove('active');
+        }
+
+        // ===== Sharing =====
+        function shareVia(platform) {
+            const link = document.getElementById('shareLink').value;
+            const title = state.currentConversation?.name || 'Check out this conversation';
+
+            const urls = {
+                email: `mailto:?subject=${title}&body=${encodeURIComponent('Check out this conversation: ' + link)}`,
+                link: null,
+                twitter: `https://twitter.com/intent/tweet?text=${encodeURIComponent(title + ' ' + link)}`,
+                whatsapp: `https://wa.me/?text=${encodeURIComponent(title + ' ' + link)}`
+            };
+
+            if (platform === 'link') {
+                copyToClipboard();
+            } else if (urls[platform]) {
+                window.open(urls[platform], '_blank');
+            }
+        }
+
+        function copyToClipboard() {
+            const link = document.getElementById('shareLink');
+            link.select();
+            document.execCommand('copy');
+            showToast('Link copied to clipboard!', 'success');
+        }
+
+        // ===== Export =====
+        function exportAs(format) {
+            if (!state.currentConversation) {
+                showToast('Please select a conversation first', 'error');
+                return;
+            }
+
+            const conversation = state.currentConversation;
+            const messages = conversation.messages;
+            const filename = `${conversation.name.replace(/\s+/g, '_')}_${new Date().toISOString().split('T')[0]}`;
+
+            let content, mimeType, ext;
+
+            if (format === 'pdf') {
+                content = generatePDF(conversation, messages);
+                mimeType = 'application/pdf';
+                ext = 'pdf';
+            } else if (format === 'csv') {
+                content = generateCSV(messages);
+                mimeType = 'text/csv';
+                ext = 'csv';
+            } else if (format === 'json') {
+                content = JSON.stringify({ conversation: conversation.name, messages: messages }, null, 2);
+                mimeType = 'application/json';
+                ext = 'json';
+            } else if (format === 'txt') {
+                content = generateTXT(messages);
+                mimeType = 'text/plain';
+                ext = 'txt';
+            }
+
+            downloadFile(content, `${filename}.${ext}`, mimeType);
+            closeModal('exportModal');
+            showToast(`Exported as ${format.toUpperCase()}!`, 'success');
+        }
+
+        function generatePDF(conversation, messages) {
+            const header = `CONVERSATION: ${conversation.name}\nDATE: ${new Date().toLocaleString()}\n${'='.repeat(50)}\n\n`;
+            const body = messages.map(msg => {
+                const sender = msg.sender === 'self' ? 'You' : conversation.name;
+                return `${sender} (${msg.time}):\n${msg.text}\n`;
+            }).join('\n');
+
+            return header + body;
+        }
+
+        function generateCSV(messages) {
+            const header = 'Sender,Message,Time\n';
+            const rows = messages.map(msg => {
+                const sender = msg.sender === 'self' ? 'You' : 'Other';
+                return `"${sender}","${msg.text.replace(/"/g, '""')}","${msg.time}"`;
+            }).join('\n');
+
+            return header + rows;
+        }
+
+        function generateTXT(messages) {
+            return messages.map(msg => {
+                const sender = msg.sender === 'self' ? 'You' : 'Other';
+                return `[${msg.time}] ${sender}: ${msg.text}`;
+            }).join('\n');
+        }
+
+        function downloadFile(content, filename, mimeType) {
+            const blob = new Blob([content], { type: mimeType });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            window.URL.revokeObjectURL(url);
+            document.body.removeChild(a);
+        }
+
+        // ===== Settings =====
+        function saveSettings() {
+            const name = document.getElementById('settingsName').value;
+            state.currentUser.name = name;
+            updateUserProfile();
+            showToast('Settings saved successfully!', 'success');
+        }
+
+        // ===== Event Listeners =====
+        function setupEventListeners() {
+            // Message input auto-resize
+            const messageInput = document.getElementById('messageInput');
+            messageInput.addEventListener('input', function() {
+                this.style.height = 'auto';
+                this.style.height = Math.min(this.scrollHeight, 100) + 'px';
+            });
+
+            // Enter to send
+            messageInput.addEventListener('keypress', function(e) {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault();
+                    sendMessage();
+                }
+            });
+
+            // Search conversations
+            document.getElementById('searchConversations').addEventListener('input', function(e) {
+                const query = e.target.value.toLowerCase();
+                document.querySelectorAll('.conversation-item').forEach(item => {
+                    const name = item.querySelector('.conv-name').textContent.toLowerCase();
+                    item.style.display = name.includes(query) ? 'block' : 'none';
+                });
+            });
+
+            // Close modals on background click
+            document.querySelectorAll('.modal').forEach(modal => {
+                modal.addEventListener('click', function(e) {
+                    if (e.target === this) {
+                        this.classList.remove('active');
+                    }
+                });
+            });
+        }
+
+        // ===== Notifications =====
+        function showToast(message, type = 'success') {
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            toast.textContent = message;
+            document.body.appendChild(toast);
+
+            setTimeout(() => {
+                toast.remove();
+            }, 3000);
+        }
+
+        // Initialize on load
+        window.addEventListener('load', function() {
+            // Pre-populate login for demo
+            document.getElementById('loginEmail').value = 'john@example.com';
+            document.getElementById('loginPassword').value = 'demo123';
+        });
+    </script>
+</body>
+</html>
